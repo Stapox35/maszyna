@@ -330,12 +330,13 @@ brush_object_list::brush_object_list(std::string const &Name, bool const Isopen)
 
 bool brush_object_list::VectorGetter(void *data, int idx, const char **out_text)
 {
-	auto *vec = static_cast<std::vector<std::string> *>(data);
+	auto& vec =
+	*static_cast<std::vector<std::pair<std::string, std::string>>*>(data);
 
-	if (idx < 0 || idx >= vec->size())
+	if (idx < 0 || idx >= vec.size())
 		return false;
 
-	*out_text = (*vec)[idx].c_str();
+	*out_text = vec[idx].first.c_str(); 
 	return true;
 }
 
@@ -353,7 +354,7 @@ std::string *brush_object_list::GetRandomObject()
 	static std::mt19937 rng{std::random_device{}()};
 	std::uniform_int_distribution<size_t> dist(0, Objects.size() - 1);
 
-	return &Objects[dist(rng)];
+	return &Objects[dist(rng)].second;
 }
 
 void brush_object_list::render()
@@ -375,7 +376,7 @@ void brush_object_list::render()
 			if (ImGui::Button("Add"))
 			{
 				if (!Template.empty())
-					Objects.push_back(Template);
+					Objects.push_back({generate_node_label(Template), Template});
 			}
 			ImGui::SameLine();
 			if (ImGui::Button("Remove") && idx >= 0 && idx < Objects.size())
@@ -546,7 +547,7 @@ const std::string *nodebank_panel::get_active_template()
 	return m_selectedtemplate.get();
 }
 
-std::string nodebank_panel::generate_node_label(std::string Input) const
+std::string generate_node_label(std::string Input)
 {
 
 	auto tokenizer{cParser(Input)};

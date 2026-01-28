@@ -26,6 +26,8 @@ struct item_properties {
     changeable<glm::vec3> rotation {};
 };
 */
+
+std::string generate_node_label(std::string Input);
 class itemproperties_panel : public ui_panel
 {
 
@@ -60,7 +62,7 @@ class brush_object_list : public ui_panel
 	void update(std::string nodeTemplate);
 
 	// class use
-	std::vector<std::string> Objects;
+	std::vector<std::pair<std::string, std::string>> Objects;
 	std::string *GetRandomObject();
 	bool useRandom = {false};
 	float spacing{1.0f};
@@ -87,7 +89,7 @@ class nodebank_panel : public ui_panel
 
   private:
 	// methods:
-	std::string generate_node_label(std::string Input) const;
+	
 	// members:
 	std::vector<std::pair<std::string, std::shared_ptr<std::string>>> m_nodebank;
 	char m_nodesearch[128];
