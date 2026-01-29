@@ -354,43 +354,117 @@ std::string *brush_object_list::GetRandomObject()
 	static std::mt19937 rng{std::random_device{}()};
 	std::uniform_int_distribution<size_t> dist(0, Objects.size() - 1);
 
-	return &Objects[dist(rng)].second;
+	return &Objects[dist(rng)].nodePath;
 }
 
 void brush_object_list::render()
 {
-	if (false == is_open)
-	{
-		return;
-	}
+    if (!is_open)
+        return;
 
-	auto flags = ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoCollapse | (size.x > 0 ? ImGuiWindowFlags_NoResize : 0);
-	if (ImGui::Begin("Brush random set", nullptr, flags))
-	{
-		ImGui::SliderFloat("Spacing", &spacing, 0.1f, 20.0f, "%.1f m");
-		ImGui::Checkbox("Enable brush random from set", &useRandom);
-		if (useRandom)
-		{
-			ImGui::Text("Set of objects to choose from:");
-			ImGui::ListBox("", &idx, VectorGetter, (void *)&Objects, Objects.size(), 6);
-			if (ImGui::Button("Add"))
-			{
-				if (!Template.empty())
-					Objects.push_back({generate_node_label(Template), Template});
-			}
-			ImGui::SameLine();
-			if (ImGui::Button("Remove") && idx >= 0 && idx < Objects.size())
-			{
-				Objects.erase(Objects.begin() + idx);
-			}
-			if (ImGui::Button("Remove all") && idx >= 0 && idx < Objects.size())
-			{
-				Objects.clear();
-			}
-		}
-		ImGui::End();
-	}
+    auto flags =
+        ImGuiWindowFlags_NoFocusOnAppearing |
+        ImGuiWindowFlags_NoCollapse |
+        (size.x > 0 ? ImGuiWindowFlags_NoResize : 0);
+
+    if (ImGui::Begin("Brush random set", nullptr, flags))
+    {
+        ImGui::SliderFloat("Spacing", &spacing, 0.1f, 20.0f, "%.1f m");
+        ImGui::Checkbox("Enable brush random from set", &useRandom);
+
+        if (useRandom)
+        {
+            ImGui::Text("Set of objects to choose from:");
+
+            const float row_h   = ImGui::GetFrameHeight(); 
+            const float child_h = row_h * 6.0f;
+
+            ImGui::BeginChild("ObjectsChild", ImVec2(0, child_h), true);
+
+            ImGui::Columns(2, "ObjectsColumns", false);
+            ImGui::SetColumnWidth(0, ImGui::GetWindowWidth() - 220.0f);
+            ImGui::SetColumnWidth(1, 220.0f);
+
+            for (int i = 0; i < (int)Objects.size(); ++i)
+            {
+                ImGui::PushID(i);
+
+                
+                ImGui::BeginGroup();
+
+                
+				ImVec2 start_pos = ImGui::GetCursorScreenPos();
+				float col_width = ImGui::GetColumnWidth();
+
+				
+				if (idx == i)
+				{
+					ImGui::GetWindowDrawList()->AddRectFilled(
+						start_pos,
+						ImVec2(start_pos.x + col_width, start_pos.y + row_h),
+						ImGui::GetColorU32(ImGuiCol_Header)
+					);
+				}
+
+				
+				ImGui::InvisibleButton("select", ImVec2(col_width, row_h));
+
+				if (ImGui::IsItemClicked())
+					idx = i;
+
+				
+				ImGui::SetCursorScreenPos(start_pos);
+				ImGui::AlignTextToFramePadding();
+				ImGui::TextUnformatted(Objects[i].label.c_str());
+
+                ImGui::EndGroup();
+                ImGui::NextColumn();
+
+                
+                ImGui::SetNextItemWidth(-FLT_MIN);
+                ImGui::SliderInt(
+                    "##weight",
+                    &Objects[i].weight,
+                    WEIGHT_MIN, WEIGHT_MAX);
+
+                ImGui::NextColumn();
+                ImGui::PopID();
+            }
+
+            ImGui::Columns(1);
+            ImGui::EndChild();
+
+            if (ImGui::Button("Add"))
+            {
+                if (!Template.empty())
+                {
+                    Objects.push_back({
+                        generate_node_label(Template),
+                        Template,
+                        1
+                    });
+                }
+            }
+
+            ImGui::SameLine();
+            if (ImGui::Button("Remove") && idx >= 0 && idx < (int)Objects.size())
+            {
+                Objects.erase(Objects.begin() + idx);
+                if (idx >= (int)Objects.size())
+                    idx = (int)Objects.size() - 1;
+            }
+
+            if (ImGui::Button("Remove all"))
+            {
+                Objects.clear();
+                idx = -1;
+            }
+        }
+
+        ImGui::End();
+    }
 }
+
 
 nodebank_panel::nodebank_panel(std::string const &Name, bool const Isopen) : ui_panel(Name, Isopen)
 {

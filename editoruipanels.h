@@ -26,7 +26,8 @@ struct item_properties {
     changeable<glm::vec3> rotation {};
 };
 */
-
+constexpr int WEIGHT_MIN = 1;
+constexpr int WEIGHT_MAX = 10;
 std::string generate_node_label(std::string Input);
 class itemproperties_panel : public ui_panel
 {
@@ -62,7 +63,14 @@ class brush_object_list : public ui_panel
 	void update(std::string nodeTemplate);
 
 	// class use
-	std::vector<std::pair<std::string, std::string>> Objects;
+
+	struct ObjectItem {
+		std::string label; 
+		std::string nodePath;  
+		int weight = 1;
+	};
+
+	std::vector<ObjectItem> Objects;
 	std::string *GetRandomObject();
 	bool useRandom = {false};
 	float spacing{1.0f};
